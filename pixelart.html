@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Art WLED</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .canvas-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        canvas {
+            border: 3px solid #00ff88;
+            background: #0f0f1e;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .controls {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            min-width: 300px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="color"] {
+            width: 100%;
+            padding: 8px;
+            background: #0f0f1e;
+            border: 1px solid #00ff88;
+            color: #eee;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        input[type="color"] {
+            height: 50px;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #00ff88;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #00cc6e;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background: #4a5568;
+            color: #eee;
+        }
+
+        button.secondary:hover {
+            background: #5a6578;
+        }
+
+        button.danger {
+            background: #ff4444;
+        }
+
+        button.danger:hover {
+            background: #cc0000;
+        }
+
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+        }
+
+        .status.error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff6666;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .color-swatch {
+            width: 100%;
+            height: 50px;
+            border: 2px solid #00ff88;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.1);
+        }
+
+        .color-swatch.active {
+            border: 3px solid #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tool-btn {
+            padding: 10px;
+            background: #4a5568;
+            color: #eee;
+            border: 2px solid #00ff88;
+            border-radius: 5px;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            background: #5a6578;
+        }
+
+        .tool-btn.active {
+            background: #00ff88;
+            color: #1a1a2e;
+        }
+
+        small {
+            display: block;
+            margin-top: 5px;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        .nav-links {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+        }
+
+        .nav-links a {
+            padding: 10px 20px;
+            background: #4a5568;
+            color: #eee;
+            text-decoration: none;
+            border-radius: 5px;
+            border: 2px solid #00ff88;
+            transition: all 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: #00ff88;
+            color: #1a1a2e;
+        }
+
+        .grid-info {
+            text-align: center;
+            color: #aaa;
+            margin-top: 10px;
+        }
+
+        .connection-btn {
+            padding: 10px 20px;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            border: 2px solid;
+            transition: all 0.3s;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .connection-btn.disconnected {
+            background: #ff4444;
+            border-color: #ff0000;
+        }
+
+        .connection-btn.disconnected:hover {
+            background: #ff6666;
+        }
+
+        .connection-btn.connected {
+            background: #00ff88;
+            border-color: #00cc6e;
+            color: #1a1a2e;
+        }
+
+        .connection-btn.connected:hover {
+            background: #00cc6e;
+        }
+
+        .connection-btn.connecting {
+            background: #ffaa00;
+            border-color: #ff8800;
+            color: #1a1a2e;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-links">
+        <a href="game.html">🎮 Jeu</a>
+        <a href="settings.html">⚙️ Paramètres</a>
+        <button id="connectionBtn" class="connection-btn disconnected">❌ Déconnecté</button>
+    </div>
+
+    <h1>🎨 Pixel Art WLED</h1>
+    
+    <div class="container">
+        <div class="canvas-area">
+            <canvas id="pixelCanvas" width="16" height="16"></canvas>
+            <div class="grid-info">
+                <span id="gridSize">16 × 16 pixels</span>
+            </div>
+            <div class="tools">
+                <div class="tool-btn active" id="drawTool" title="Dessiner">
+                    ✏️ Dessiner
+                </div>
+                <div class="tool-btn" id="eraseTool" title="Effacer">
+                    🧹 Effacer
+                </div>
+                <div class="tool-btn" id="fillTool" title="Remplir">
+                    🪣 Remplir
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Couleur actuelle:</label>
+                <input type="color" id="colorPicker" value="#00ff88">
+            </div>
+
+            <div class="control-group">
+                <label>Palette de couleurs:</label>
+                <small style="color: #aaa;">Cliquez pour sélectionner une couleur</small>
+                <div class="color-palette" id="colorPalette"></div>
+            </div>
+
+            <button id="sendBtn">Envoyer à WLED</button>
+            <button class="secondary" id="clearBtn">Effacer tout</button>
+            <button class="secondary" id="saveBtn">Sauvegarder PNG</button>
+
+            <div id="status" class="status" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const canvas = document.getElementById('pixelCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Scale canvas display
+        canvas.style.width = '480px';
+        canvas.style.height = '480px';
+
+        // Variables
+        let matrixWidth = 16;
+        let matrixHeight = 16;
+        let wledIP = '';
+        let wledConnected = false;
+        let currentColor = '#00ff88';
+        let currentTool = 'draw';
+        let isDrawing = false;
+        
+        // Matrix layout configuration
+        let ledStart = 'top-left';
+        let ledOrientation = 'horizontal';
+        let ledSerpentine = true;
+        
+        const connectionBtn = document.getElementById('connectionBtn');
+
+        // Pixel grid (stores hex colors)
+        let pixelGrid = [];
+
+        // Elements
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const colorPicker = document.getElementById('colorPicker');
+        const statusDiv = document.getElementById('status');
+        const drawTool = document.getElementById('drawTool');
+        const eraseTool = document.getElementById('eraseTool');
+        const fillTool = document.getElementById('fillTool');
+
+        // Default color palette - Étendue avec plus de couleurs
+        const defaultPalette = [
+            // Basiques
+            '#000000', '#ffffff', '#888888', '#444444',
+            // Couleurs primaires vives
+            '#ff0000', '#00ff00', '#0000ff',
+            '#ffff00', '#ff00ff', '#00ffff',
+            // Orange et variations
+            '#ff8800', '#ff4400', '#ffaa00', '#ffcc00',
+            // Verts
+            '#88ff00', '#00ff88', '#00ff44', '#44ff00',
+            // Bleus
+            '#0088ff', '#0044ff', '#00aaff', '#00ccff',
+            // Violets et roses
+            '#8800ff', '#ff0088', '#ff00aa', '#aa00ff',
+            // Pastels
+            '#ffcccc', '#ccffcc', '#ccccff', '#ffffcc',
+            // Sombres
+            '#880000', '#008800', '#000088', '#884400'
+        ];
+
+        // Load settings from localStorage
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('wledSettings');
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    wledIP = settings.wledIP || '';
+                    matrixWidth = settings.matrixWidth || 16;
+                    matrixHeight = settings.matrixHeight || 16;
+                    ledStart = settings.ledStart || 'top-left';
+                    ledOrientation = settings.ledOrientation || 'horizontal';
+                    ledSerpentine = settings.ledSerpentine !== false;
+                    
+                    // Auto-connect if enabled
+                    if (settings.autoConnect && wledIP) {
+                        setTimeout(connectWLED, 500);
+                    }
+                    
+                    return settings;
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+            return null;
+        }
+
+        // Initialize
+        function initGrid() {
+            // matrixWidth and matrixHeight are set from loadSettings()
+            canvas.width = matrixWidth;
+            canvas.height = matrixHeight;
+            
+            document.getElementById('gridSize').textContent = `${matrixWidth} × ${matrixHeight} pixels`;
+            
+            pixelGrid = Array(matrixHeight).fill(null).map(() => 
+                Array(matrixWidth).fill('#000000')
+            );
+            
+            drawGrid();
+        }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let y = 0; y < matrixHeight; y++) {
+                for (let x = 0; x < matrixWidth; x++) {
+                    ctx.fillStyle = pixelGrid[y][x];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+
+        function getLEDIndex(x, y) {
+            // Convert canvas coordinates to LED strip index based on matrix layout
+            let ledX = x;
+            let ledY = y;
+            
+            // Adjust for starting position
+            if (ledStart.includes('right')) {
+                ledX = matrixWidth - 1 - x;
+            }
+            if (ledStart.includes('bottom')) {
+                ledY = matrixHeight - 1 - y;
+            }
+            
+            let index;
+            
+            if (ledOrientation === 'horizontal') {
+                // Horizontal layout
+                if (ledSerpentine && ledY % 2 === 1) {
+                    // Reverse direction on odd rows (serpentine)
+                    index = ledY * matrixWidth + (matrixWidth - 1 - ledX);
+                } else {
+                    index = ledY * matrixWidth + ledX;
+                }
+            } else {
+                // Vertical layout
+                if (ledSerpentine && ledX % 2 === 1) {
+                    // Reverse direction on odd columns (serpentine)
+                    index = ledX * matrixHeight + (matrixHeight - 1 - ledY);
+                } else {
+                    index = ledX * matrixHeight + ledY;
+                }
+            }
+            
+            return index;
+        }
+
+        function getCanvasCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+            return { x, y };
+        }
+
+        function drawPixel(x, y) {
+            if (x >= 0 && x < matrixWidth && y >= 0 && y < matrixHeight) {
+                if (currentTool === 'draw') {
+                    pixelGrid[y][x] = currentColor;
+                } else if (currentTool === 'erase') {
+                    pixelGrid[y][x] = '#000000';
+                }
+                drawGrid();
+            }
+        }
+
+        function floodFill(startX, startY, targetColor, replacementColor) {
+            if (targetColor === replacementColor) return;
+            if (startX < 0 || startX >= matrixWidth || startY < 0 || startY >= matrixHeight) return;
+            if (pixelGrid[startY][startX] !== targetColor) return;
+
+            const stack = [[startX, startY]];
+            
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                
+                if (x < 0 || x >= matrixWidth || y < 0 || y >= matrixHeight) continue;
+                if (pixelGrid[y][x] !== targetColor) continue;
+                
+                pixelGrid[y][x] = replacementColor;
+                
+                stack.push([x + 1, y]);
+                stack.push([x - 1, y]);
+                stack.push([x, y + 1]);
+                stack.push([x, y - 1]);
+            }
+            
+            drawGrid();
+        }
+
+        // Event listeners
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            const { x, y } = getCanvasCoordinates(e);
+            
+            if (currentTool === 'fill') {
+                const targetColor = pixelGrid[y][x];
+                floodFill(x, y, targetColor, currentColor);
+            } else {
+                drawPixel(x, y);
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDrawing && currentTool !== 'fill') {
+                const { x, y } = getCanvasCoordinates(e);
+                drawPixel(x, y);
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+        });
+
+        colorPicker.addEventListener('input', (e) => {
+            currentColor = e.target.value;
+        });
+
+        drawTool.addEventListener('click', () => {
+            currentTool = 'draw';
+            drawTool.classList.add('active');
+            eraseTool.classList.remove('active');
+            fillTool.classList.remove('active');
+        });
+
+        eraseTool.addEventListener('click', () => {
+            currentTool = 'erase';
+            eraseTool.classList.add('active');
+            drawTool.classList.remove('active');
+            fillTool.classList.remove('active');
+        });
+
+        fillTool.addEventListener('click', () => {
+            currentTool = 'fill';
+            fillTool.classList.add('active');
+            drawTool.classList.remove('active');
+            eraseTool.classList.remove('active');
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Effacer tout le dessin ?')) {
+                initGrid();
+            }
+        });
+
+        saveBtn.addEventListener('click', () => {
+            // Create a temporary canvas with the pixel art
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = matrixWidth;
+            tempCanvas.height = matrixHeight;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            for (let y = 0; y < matrixHeight; y++) {
+                for (let x = 0; x < matrixWidth; x++) {
+                    tempCtx.fillStyle = pixelGrid[y][x];
+                    tempCtx.fillRect(x, y, 1, 1);
+                }
+            }
+            
+            // Download
+            const link = document.createElement('a');
+            link.download = `pixelart_${Date.now()}.png`;
+            link.href = tempCanvas.toDataURL();
+            link.click();
+            
+            showStatus('Image sauvegardée !');
+        });
+
+        async function connectWLED() {
+            if (!wledIP) {
+                showStatus('Configurez l\'adresse IP dans les paramètres', true);
+                return;
+            }
+
+            connectionBtn.textContent = '🔄 Connexion...';
+            connectionBtn.className = 'connection-btn connecting';
+
+            try {
+                const response = await fetch(`http://${wledIP}/json/info`);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Configure WLED
+                    await fetch(`http://${wledIP}/json/state`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            on: true,
+                            bri: 255,
+                            seg: [{
+                                id: 0,
+                                fx: 0,
+                                frz: true
+                            }]
+                        })
+                    });
+                    
+                    wledConnected = true;
+                    connectionBtn.textContent = '✅ Connecté';
+                    connectionBtn.className = 'connection-btn connected';
+                    showStatus(`Connecté à WLED (${data.name || 'WLED'})`);
+                } else {
+                    throw new Error('Connexion échouée');
+                }
+            } catch (error) {
+                wledConnected = false;
+                connectionBtn.textContent = '❌ Déconnecté';
+                connectionBtn.className = 'connection-btn disconnected';
+                showStatus('Erreur de connexion à WLED. Vérifiez les paramètres.', true);
+            }
+        }
+        
+        function disconnectWLED() {
+            wledConnected = false;
+            connectionBtn.textContent = '❌ Déconnecté';
+            connectionBtn.className = 'connection-btn disconnected';
+            showStatus('Déconnecté de WLED');
+        }
+        
+        connectionBtn.addEventListener('click', () => {
+            if (wledConnected) {
+                disconnectWLED();
+            } else {
+                connectWLED();
+            }
+        });
+
+        sendBtn.addEventListener('click', async () => {
+            if (!wledConnected) {
+                showStatus('Connectez-vous d\'abord à WLED', true);
+                return;
+            }
+            
+            try {
+                // Create array sized for all LEDs
+                const totalLEDs = matrixWidth * matrixHeight;
+                const hexColors = new Array(totalLEDs);
+                
+                // Map canvas pixels to LED indices based on matrix layout
+                for (let y = 0; y < matrixHeight; y++) {
+                    for (let x = 0; x < matrixWidth; x++) {
+                        const ledIndex = getLEDIndex(x, y);
+                        const color = pixelGrid[y][x];
+                        hexColors[ledIndex] = color.substring(1); // Remove #
+                    }
+                }
+                
+                const payload = {
+                    seg: [{
+                        id: 0,
+                        i: hexColors,
+                        frz: true
+                    }]
+                };
+                
+                await fetch(`http://${wledIP}/json/state`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                showStatus('Envoyé à WLED !');
+            } catch (error) {
+                showStatus('Erreur d\'envoi à WLED', true);
+                console.error(error);
+            }
+        });
+
+        function showStatus(message, isError = false) {
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + (isError ? 'error' : 'success');
+            statusDiv.style.display = 'block';
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function initColorPalette() {
+            const paletteDiv = document.getElementById('colorPalette');
+            paletteDiv.innerHTML = '';
+            
+            defaultPalette.forEach(color => {
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch';
+                swatch.style.backgroundColor = color;
+                swatch.title = color;
+                
+                swatch.addEventListener('click', () => {
+                    currentColor = color;
+                    colorPicker.value = color;
+                    
+                    // Update active state
+                    document.querySelectorAll('.color-swatch').forEach(s => {
+                        s.classList.remove('active');
+                    });
+                    swatch.classList.add('active');
+                });
+                
+                paletteDiv.appendChild(swatch);
+            });
+        }
+
+        // Initialize
+        loadSettings();
+        initGrid();
+        initColorPalette();
+    </script>
+</body>
+</html>

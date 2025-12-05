@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casse-Briques WLED</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        canvas {
+            border: 3px solid #00ff88;
+            background: #0f0f1e;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+            cursor: none;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .controls {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            min-width: 300px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            background: #0f0f1e;
+            border: 1px solid #00ff88;
+            color: #eee;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #00ff88;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #00cc6e;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .stat-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: #16213e;
+            border-radius: 5px;
+            border: 1px solid #00ff88;
+        }
+
+        .stat-label {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+        }
+
+        .status.error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff6666;
+        }
+
+        .game-over {
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            background: #16213e;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            max-width: 600px;
+        }
+
+        .instructions h3 {
+            color: #00ff88;
+            margin-top: 0;
+        }
+
+        .instructions ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin: 5px 0;
+        }
+
+        .connection-btn {
+            padding: 10px 20px;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            border: 2px solid;
+            transition: all 0.3s;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .connection-btn.disconnected {
+            background: #ff4444;
+            border-color: #ff0000;
+        }
+
+        .connection-btn.disconnected:hover {
+            background: #ff6666;
+        }
+
+        .connection-btn.connected {
+            background: #00ff88;
+            border-color: #00cc6e;
+            color: #1a1a2e;
+        }
+
+        .connection-btn.connected:hover {
+            background: #00cc6e;
+        }
+
+        .connection-btn.connecting {
+            background: #ffaa00;
+            border-color: #ff8800;
+            color: #1a1a2e;
+        }
+
+        /* Gamepad virtuel */
+        .virtual-gamepad {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 60px;
+            padding: 40px;
+            background: rgba(26, 26, 46, 0.98);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        .virtual-gamepad.hidden {
+            display: none;
+        }
+
+        .gamepad-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            padding: 0;
+            background: rgba(22, 33, 62, 0.8);
+            color: #00ff88;
+            border: 2px solid #00ff88;
+            border-radius: 50%;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 1001;
+            font-size: 24px;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gamepad-toggle-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.6);
+            transform: scale(1.1);
+        }
+
+        .gamepad-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: 120px 120px 120px;
+            grid-template-rows: 120px 120px 120px;
+            gap: 10px;
+        }
+
+        .dpad-button {
+            background: #0f0f1e;
+            border: 4px solid #00ff88;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 56px;
+            color: #00ff88;
+            cursor: pointer;
+            transition: all 0.1s;
+            touch-action: none;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .dpad-button:active,
+        .dpad-button.pressed {
+            background: #00ff88;
+            color: #1a1a2e;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.8);
+            transform: scale(0.95);
+        }
+
+        .dpad-button.left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .dpad-button.right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .action-button {
+            width: 140px;
+            height: 140px;
+            background: #0f0f1e;
+            border: 5px solid #00ff88;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff88;
+            cursor: pointer;
+            transition: all 0.1s;
+            touch-action: none;
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.3);
+        }
+
+        .action-button:active,
+        .action-button.pressed {
+            background: #00ff88;
+            color: #1a1a2e;
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.8);
+            transform: scale(0.95);
+        }
+
+        .gamepad-label {
+            color: #00ff88;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        /* Responsive pour mobile */
+        @media (max-width: 768px) {
+            .virtual-gamepad {
+                bottom: 10px;
+                padding: 15px;
+                gap: 30px;
+            }
+
+            .dpad {
+                grid-template-columns: 50px 50px 50px;
+                grid-template-rows: 50px 50px 50px;
+                gap: 3px;
+            }
+
+            .dpad-button {
+                font-size: 24px;
+            }
+
+            .action-button {
+                width: 65px;
+                height: 65px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="gamepadToggle" class="gamepad-toggle-btn" title="Afficher/Masquer Gamepad">🎮</button>
+    
+    <div style="position: fixed; top: 20px; right: 20px; display: flex; gap: 10px; align-items: center;">
+        <a href="pixelart.html" style="padding: 10px 20px; background: #4a5568; color: #eee; text-decoration: none; border-radius: 5px; border: 2px solid #00ff88; transition: all 0.3s;">
+            🎨 Pixel Art
+        </a>
+        <a href="settings.html" style="padding: 10px 20px; background: #4a5568; color: #eee; text-decoration: none; border-radius: 5px; border: 2px solid #00ff88; transition: all 0.3s;">
+            ⚙️ Paramètres
+        </a>
+        <button id="connectionBtn" class="connection-btn disconnected">❌ Déconnecté</button>
+    </div>
+
+    <h1>🎮 Casse-Briques WLED</h1>
+    
+    <div class="container">
+        <div class="game-area">
+            <canvas id="gameCanvas" width="16" height="16"></canvas>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">Score:</span> <span id="score">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Vies:</span> <span id="lives">3</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Niveau:</span> <span id="level">1</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn">Démarrer le Jeu</button>
+            <button id="pauseBtn" disabled>Pause</button>
+            <button id="resetBtn">Réinitialiser</button>
+
+            <div id="status" class="status" style="display: none;"></div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <h3>📋 Instructions</h3>
+        <ul>
+            <li><strong>Déplacer la raquette:</strong> Utilisez la souris, les touches ← et → ou le gamepad virtuel</li>
+            <li><strong>Objectif:</strong> Détruire toutes les briques sans perdre la balle</li>
+            <li><strong>WLED:</strong> Le jeu s'affiche simultanément sur votre matrice LED</li>
+            <li><strong>Points:</strong> Chaque brique détruite rapporte des points</li>
+            <li><strong>Niveaux:</strong> Le jeu devient plus rapide à chaque niveau</li>
+        </ul>
+    </div>
+
+    <!-- Gamepad virtuel -->
+    <div id="virtualGamepad" class="virtual-gamepad hidden">
+        <div class="gamepad-section">
+            <div class="gamepad-label">Direction</div>
+            <div class="dpad">
+                <div class="dpad-button left" data-key="ArrowLeft">◄</div>
+                <div class="dpad-button right" data-key="ArrowRight">►</div>
+            </div>
+        </div>
+        <div class="gamepad-section">
+            <div class="gamepad-label">Actions</div>
+            <div class="action-buttons">
+                <div class="action-button" data-action="start">START</div>
+                <div class="action-button" data-action="pause">PAUSE</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load settings from localStorage
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('wledSettings');
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    wledIP = settings.wledIP || '';
+                    matrixWidth = settings.matrixWidth || 16;
+                    matrixHeight = settings.matrixHeight || 16;
+                    ledStart = settings.ledStart || 'top-left';
+                    ledOrientation = settings.ledOrientation || 'horizontal';
+                    ledSerpentine = settings.ledSerpentine !== false; // true par défaut
+                    WLED_UPDATE_INTERVAL = settings.wledRefresh || 50;
+                    
+                    console.log('Config matrice:', ledStart, ledOrientation, 'serpentine:', ledSerpentine);
+                    
+                    // Auto-connect if enabled
+                    if (settings.autoConnect && wledIP) {
+                        setTimeout(connectWLED, 500);
+                    }
+                    
+                    return settings;
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+            return null;
+        }
+
+        // Configuration
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Scale canvas display
+        canvas.style.width = '480px';
+        canvas.style.height = '480px';
+
+        // Variables de jeu
+        let gameRunning = false;
+        let gamePaused = false;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+
+        // WLED Configuration
+        let wledIP = '';
+        let matrixWidth = 16;
+        let matrixHeight = 16;
+        let ledStart = 'top-left';
+        let ledOrientation = 'horizontal';
+        let ledSerpentine = true;
+        let wledConnected = false;
+        let lastWLEDUpdate = 0;
+        let WLED_UPDATE_INTERVAL = 20; // 20ms pour 50 FPS avec WebSocket
+        let wledWebSocket = null;
+        let realtimeMode = false;
+        
+        // Suivre les positions des objets du jeu
+        let lastBallPos = { x: -1, y: -1 };
+        let lastLastBallPos = { x: -1, y: -1 }; // Position avant lastBallPos pour la traînée
+        let lastPaddlePos = { x: -1, width: 0 };
+        let lastBricksState = [];
+        
+        const connectionBtn = document.getElementById('connectionBtn');
+
+        // Paddle
+        const paddleHeight = 1;
+        const paddleWidth = 4;
+        let paddleX = (canvas.width - paddleWidth) / 2;
+        let paddleY = canvas.height - 1;
+        let paddleSpeed = 0.5;
+
+        // Ball
+        const ballRadius = 0.5;
+        let ballX = canvas.width / 2;
+        let ballY = canvas.height - 3;
+        let ballDX = 0.12;
+        let ballDY = -0.12;
+
+        // Bricks
+        const brickRowCount = 4;
+        const brickColumnCount = 8;
+        const brickWidth = 2;
+        const brickHeight = 1;
+        const brickPadding = 0;
+        const brickOffsetTop = 1;
+        const brickOffsetLeft = 0;
+        let bricks = [];
+
+        // Controls
+        let rightPressed = false;
+        let leftPressed = false;
+        let mouseX = 0;
+        let mouseActive = false; // Flag pour savoir si la souris est utilisée
+
+        // Elements
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusDiv = document.getElementById('status');
+
+        // Initialize bricks
+        function initBricks() {
+            bricks = [];
+            for (let c = 0; c < brickColumnCount; c++) {
+                bricks[c] = [];
+                for (let r = 0; r < brickRowCount; r++) {
+                    bricks[c][r] = { 
+                        x: 0, 
+                        y: 0, 
+                        status: 1,
+                        color: `hsl(${(r * 60 + c * 20) % 360}, 80%, 60%)`
+                    };
+                }
+            }
+        }
+
+        // Event Listeners
+        document.addEventListener('keydown', keyDownHandler);
+        document.addEventListener('keyup', keyUpHandler);
+        canvas.addEventListener('mousemove', mouseMoveHandler);
+        startBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', togglePause);
+        resetBtn.addEventListener('click', resetGame);
+
+        // Virtual Gamepad Setup
+        const virtualGamepad = document.getElementById('virtualGamepad');
+        const gamepadToggleBtn = document.getElementById('gamepadToggle');
+        const dpadButtons = document.querySelectorAll('.dpad-button');
+        const actionButtons = document.querySelectorAll('.action-button');
+
+        // Toggle gamepad visibility
+        gamepadToggleBtn.addEventListener('click', () => {
+            virtualGamepad.classList.toggle('hidden');
+            if (virtualGamepad.classList.contains('hidden')) {
+                gamepadToggleBtn.textContent = '🎮';
+                gamepadToggleBtn.title = 'Afficher Gamepad';
+            } else {
+                gamepadToggleBtn.textContent = '✖️';
+                gamepadToggleBtn.title = 'Masquer Gamepad';
+            }
+        });
+
+        // D-Pad controls
+        dpadButtons.forEach(button => {
+            const key = button.getAttribute('data-key');
+            
+            // Touch events
+            button.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                button.classList.add('pressed');
+                keyDownHandler({ key: key });
+            });
+
+            button.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+                keyUpHandler({ key: key });
+            });
+
+            button.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+                keyUpHandler({ key: key });
+            });
+
+            // Mouse events (for testing)
+            button.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                button.classList.add('pressed');
+                keyDownHandler({ key: key });
+            });
+
+            button.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+                keyUpHandler({ key: key });
+            });
+
+            button.addEventListener('mouseleave', (e) => {
+                button.classList.remove('pressed');
+                keyUpHandler({ key: key });
+            });
+        });
+
+        // Action buttons
+        actionButtons.forEach(button => {
+            const action = button.getAttribute('data-action');
+            
+            // Touch events
+            button.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                button.classList.add('pressed');
+            });
+
+            button.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+                
+                if (action === 'start') {
+                    startGame();
+                } else if (action === 'pause') {
+                    togglePause();
+                }
+            });
+
+            button.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+            });
+
+            // Mouse events
+            button.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                button.classList.add('pressed');
+            });
+
+            button.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                button.classList.remove('pressed');
+                
+                if (action === 'start') {
+                    startGame();
+                } else if (action === 'pause') {
+                    togglePause();
+                }
+            });
+
+            button.addEventListener('mouseleave', (e) => {
+                button.classList.remove('pressed');
+            });
+        });
+
+        function keyDownHandler(e) {
+            if (e.key === 'Right' || e.key === 'ArrowRight') {
+                rightPressed = true;
+                mouseActive = false; // Désactiver la souris quand on utilise le clavier
+            } else if (e.key === 'Left' || e.key === 'ArrowLeft') {
+                leftPressed = true;
+                mouseActive = false;
+            }
+        }
+
+        function keyUpHandler(e) {
+            if (e.key === 'Right' || e.key === 'ArrowRight') {
+                rightPressed = false;
+            } else if (e.key === 'Left' || e.key === 'ArrowLeft') {
+                leftPressed = false;
+            }
+        }
+
+        function mouseMoveHandler(e) {
+            const rect = canvas.getBoundingClientRect();
+            const relativeX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            if (relativeX >= 0 && relativeX <= canvas.width) {
+                mouseX = relativeX;
+                mouseActive = true;
+            }
+        }
+
+        function showStatus(message, isError = false) {
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + (isError ? 'error' : 'success');
+            statusDiv.style.display = 'block';
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        async function connectWLED() {
+            if (!wledIP) {
+                showStatus('Configurez l\'adresse IP dans les paramètres', true);
+                return;
+            }
+
+            connectionBtn.textContent = '🔄 Connexion...';
+            connectionBtn.className = 'connection-btn connecting';
+
+            try {
+                // Vérifier que WLED est accessible
+                const response = await fetch(`http://${wledIP}/json/info`);
+                if (!response.ok) throw new Error('WLED inaccessible');
+                
+                const data = await response.json();
+                
+                // Établir connexion WebSocket pour contrôle temps réel
+                wledWebSocket = new WebSocket(`ws://${wledIP}/ws`);
+                
+                wledWebSocket.onopen = () => {
+                    console.log('WebSocket connecté - Mode temps réel actif');
+                    wledConnected = true;
+                    realtimeMode = true;
+                    
+                    // Réinitialiser les positions
+                    lastBallPos = { x: -1, y: -1 };
+                    lastPaddlePos = { x: -1, width: 0 };
+                    lastBricksState = [];
+                    
+                    connectionBtn.textContent = '✅ Connecté';
+                    connectionBtn.className = 'connection-btn connected';
+                    showStatus(`Connecté à WLED (${data.name || 'WLED'}) - WebSocket temps réel`);
+                    
+                    // Activer le mode live et configurer WLED
+                    wledWebSocket.send(JSON.stringify({
+                        on: true,
+                        bri: 255,
+                        live: true,
+                        lor: 1,
+                        seg: [{id: 0, fx: 0, frz: true}]
+                    }));
+                    
+                    // Envoyer l'état initial
+                    setTimeout(sendInitialState, 300);
+                };
+                
+                wledWebSocket.onerror = (error) => {
+                    console.error('Erreur WebSocket:', error);
+                    wledConnected = false;
+                    connectionBtn.textContent = '❌ Déconnecté';
+                    connectionBtn.className = 'connection-btn disconnected';
+                    showStatus('Erreur WebSocket. Vérifiez la connexion.', true);
+                };
+                
+                wledWebSocket.onclose = () => {
+                    console.log('WebSocket fermé');
+                    if (wledConnected) {
+                        wledConnected = false;
+                        showStatus('Connexion WebSocket perdue', true);
+                    }
+                };
+                
+            } catch (error) {
+                wledConnected = false;
+                connectionBtn.textContent = '❌ Déconnecté';
+                connectionBtn.className = 'connection-btn disconnected';
+                showStatus('Erreur de connexion à WLED. Vérifiez les paramètres.', true);
+                console.error('Erreur:', error);
+            }
+        }
+        
+        function disconnectWLED() {
+            wledConnected = false;
+            realtimeMode = false;
+            lastBallPos = { x: -1, y: -1 };
+            lastLastBallPos = { x: -1, y: -1 };
+            lastPaddlePos = { x: -1, width: 0 };
+            lastBricksState = [];
+            
+            if (wledWebSocket) {
+                // Effacer la matrice avant de déconnecter
+                try {
+                    const clearAll = new Array(canvas.width * canvas.height).fill('000000');
+                    wledWebSocket.send(JSON.stringify({seg: [{id: 0, i: clearAll}]}));
+                    // Désactiver le mode temps réel
+                    setTimeout(() => {
+                        wledWebSocket.send(JSON.stringify({live: false}));
+                        wledWebSocket.close();
+                    }, 100);
+                } catch (e) {
+                    wledWebSocket.close();
+                }
+                wledWebSocket = null;
+            }
+            
+            connectionBtn.textContent = '❌ Déconnecté';
+            connectionBtn.className = 'connection-btn disconnected';
+            showStatus('Déconnecté de WLED');
+        }
+        
+        function sendInitialState() {
+            if (!wledConnected || !wledWebSocket || wledWebSocket.readyState !== WebSocket.OPEN) return;
+            
+            console.log('sendInitialState() - ÉTAPE 1: Extinction complète');
+            
+            // ÉTAPE 1: Éteindre toutes les LEDs (on: false)
+            try {
+                wledWebSocket.send(JSON.stringify({
+                    on: false
+                }));
+            } catch (e) {
+                console.error('Erreur extinction:', e);
+            }
+            
+            // ÉTAPE 2: Rallumer et effacer en noir après 150ms
+            setTimeout(() => {
+                if (!wledConnected || !wledWebSocket || wledWebSocket.readyState !== WebSocket.OPEN) return;
+                
+                console.log('sendInitialState() - ÉTAPE 2: Rallumage et effacement noir');
+                
+                try {
+                    // Rallumer la matrice
+                    wledWebSocket.send(JSON.stringify({
+                        on: true,
+                        bri: 255
+                    }));
+                } catch (e) {
+                    console.error('Erreur rallumage:', e);
+                }
+                
+                // Envoyer tout en noir
+                setTimeout(() => {
+                    if (!wledConnected || !wledWebSocket || wledWebSocket.readyState !== WebSocket.OPEN) return;
+                    
+                    const totalLEDs = matrixWidth * matrixHeight;
+                    const clearArray = new Array(totalLEDs).fill('000000');
+                    
+                    console.log('Envoi tableau noir:', totalLEDs, 'LEDs');
+                    sendToWLED(clearArray);
+                    
+                    // ÉTAPE 3: Dessiner les briques après encore un délai
+                    setTimeout(() => {
+                        if (!wledConnected || !wledWebSocket || wledWebSocket.readyState !== WebSocket.OPEN) return;
+                        
+                        console.log('sendInitialState() - ÉTAPE 3: Dessin des briques');
+                        
+                        const brickUpdates = [];
+                        let brickCount = 0;
+                        
+                        for (let c = 0; c < brickColumnCount; c++) {
+                            for (let r = 0; r < brickRowCount; r++) {
+                                if (bricks[c][r].status === 1) {
+                                    brickCount++;
+                                    const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                                    const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                                    const color = bricks[c][r].color;
+                                    const rgb = hslToRgb(color);
+                                    const hexColor = rgb[0].toString(16).padStart(2, '0') + 
+                                                   rgb[1].toString(16).padStart(2, '0') + 
+                                                   rgb[2].toString(16).padStart(2, '0');
+                                    
+                                    for (let dy = 0; dy < brickHeight; dy++) {
+                                        for (let dx = 0; dx < brickWidth; dx++) {
+                                            const x = Math.floor(brickX + dx);
+                                            const y = Math.floor(brickY + dy);
+                                            if (x >= 0 && x < matrixWidth && y >= 0 && y < matrixHeight) {
+                                                const ledIndex = getLEDIndex(x, y);
+                                                brickUpdates.push(ledIndex, hexColor);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Ajouter la raquette
+                        const paddleUpdates = [];
+                        const currentPaddleX = Math.floor(paddleX);
+                        for (let i = 0; i < paddleWidth; i++) {
+                            const x = currentPaddleX + i;
+                            if (x >= 0 && x < matrixWidth) {
+                                const ledIndex = getLEDIndex(x, paddleY);
+                                paddleUpdates.push(ledIndex, '00ff88');
+                            }
+                        }
+                        
+                        console.log('Dessin de', brickCount, 'briques +', paddleUpdates.length / 2, 'pixels raquette');
+                        sendToWLED([...brickUpdates, ...paddleUpdates]);
+                        
+                        // Initialiser lastBricksState et lastPaddlePos
+                        lastBricksState = bricks.map(col => col.map(b => ({ status: b.status, color: b.color })));
+                        lastPaddlePos = { x: currentPaddleX, width: paddleWidth };
+                    }, 150);
+                }, 100);
+            }, 150);
+        }
+        
+        connectionBtn.addEventListener('click', () => {
+            if (wledConnected) {
+                disconnectWLED();
+            } else {
+                connectWLED();
+            }
+        });
+
+        async function sendToWLED(pixelData) {
+            if (!wledConnected || !wledWebSocket || wledWebSocket.readyState !== WebSocket.OPEN) return;
+            if (!pixelData || pixelData.length === 0) return;
+
+            try {
+                // Détecter le format: si le premier élément est un nombre, c'est [index, color, ...]
+                // Sinon c'est un tableau complet [color, color, ...]
+                let dataToSend = pixelData;
+                
+                if (typeof pixelData[0] === 'string') {
+                    // Format complet: convertir en format sparse pour être compatible
+                    console.log('Envoi de', pixelData.length, 'pixels (état complet)');
+                } else {
+                    // Format sparse: [index, color, index, color, ...]
+                    console.log('Envoi de', pixelData.length / 2, 'pixels modifiés');
+                }
+                
+                // En mode temps réel, envoyer via WebSocket
+                const payload = {
+                    seg: [{ id: 0, i: dataToSend }]
+                };
+                
+                wledWebSocket.send(JSON.stringify(payload));
+                
+            } catch (error) {
+                console.error('Erreur envoi WLED:', error);
+                // En cas d'erreur, tenter de reconnecter
+                if (wledWebSocket.readyState === WebSocket.CLOSED) {
+                    disconnectWLED();
+                }
+            }
+        }
+
+        function getLEDIndex(x, y) {
+            let index;
+            const width = matrixWidth;
+            const height = matrixHeight;
+            
+            // Calculer l'index de base selon l'orientation
+            if (ledOrientation === 'horizontal') {
+                // Lignes horizontales
+                if (ledSerpentine && y % 2 === 1) {
+                    // Serpentine: lignes impaires inversées
+                    index = y * width + (width - 1 - x);
+                } else {
+                    index = y * width + x;
+                }
+            } else {
+                // Colonnes verticales
+                if (ledSerpentine && x % 2 === 1) {
+                    // Serpentine: colonnes impaires inversées
+                    index = x * height + (height - 1 - y);
+                } else {
+                    index = x * height + y;
+                }
+            }
+            
+            // Ajuster selon le point de départ
+            const totalLEDs = width * height;
+            switch (ledStart) {
+                case 'top-right':
+                    // Miroir horizontal
+                    if (ledOrientation === 'horizontal') {
+                        const row = Math.floor(index / width);
+                        const col = index % width;
+                        index = row * width + (width - 1 - col);
+                    }
+                    break;
+                case 'bottom-left':
+                    // Miroir vertical
+                    if (ledOrientation === 'horizontal') {
+                        const row = Math.floor(index / width);
+                        const col = index % width;
+                        index = (height - 1 - row) * width + col;
+                    }
+                    break;
+                case 'bottom-right':
+                    // Rotation 180°
+                    index = totalLEDs - 1 - index;
+                    break;
+            }
+            
+            return index;
+        }
+
+        function gameToWLED() {
+            // Utiliser un Map pour éviter les doublons d'index LED
+            // Cela élimine les conflits quand la balle traverse la raquette ou des briques
+            const ledUpdates = new Map();
+            
+            // Position actuelle de la balle
+            const currentBallX = Math.floor(ballX);
+            const currentBallY = Math.floor(ballY);
+            
+            // Effacer la vieille traînée (2 frames en arrière)
+            if (lastLastBallPos.x !== -1 && 
+                (lastLastBallPos.x !== lastBallPos.x || lastLastBallPos.y !== lastBallPos.y) &&
+                (lastLastBallPos.x !== currentBallX || lastLastBallPos.y !== currentBallY)) {
+                const oldOldLedIndex = getLEDIndex(lastLastBallPos.x, lastLastBallPos.y);
+                // Vérifier s'il y a une brique
+                let hasBrick = false;
+                for (let c = 0; c < brickColumnCount && !hasBrick; c++) {
+                    for (let r = 0; r < brickRowCount && !hasBrick; r++) {
+                        if (bricks[c][r].status === 1) {
+                            const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                            const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                            if (lastLastBallPos.x >= brickX && lastLastBallPos.x < brickX + brickWidth &&
+                                lastLastBallPos.y >= brickY && lastLastBallPos.y < brickY + brickHeight) {
+                                hasBrick = true;
+                                const color = bricks[c][r].color;
+                                const rgb = hslToRgb(color);
+                                const hexColor = rgb[0].toString(16).padStart(2, '0') + 
+                                               rgb[1].toString(16).padStart(2, '0') + 
+                                               rgb[2].toString(16).padStart(2, '0');
+                                ledUpdates.set(oldOldLedIndex, hexColor);
+                            }
+                        }
+                    }
+                }
+                if (!hasBrick) {
+                    ledUpdates.set(oldOldLedIndex, '000000');
+                }
+            }
+            
+            // Vérifier les briques détruites ou créées
+            for (let c = 0; c < brickColumnCount; c++) {
+                for (let r = 0; r < brickRowCount; r++) {
+                    const brick = bricks[c][r];
+                    const lastState = lastBricksState[c] && lastBricksState[c][r];
+                    
+                    // Si brique détruite
+                    if (lastState !== undefined && lastState.status === 1 && brick.status === 0) {
+                        const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                        const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                        
+                        for (let dy = 0; dy < brickHeight; dy++) {
+                            for (let dx = 0; dx < brickWidth; dx++) {
+                                const x = Math.floor(brickX + dx);
+                                const y = Math.floor(brickY + dy);
+                                if (x >= 0 && x < canvas.width && y >= 0 && y < canvas.height) {
+                                    const ledIndex = getLEDIndex(x, y);
+                                    ledUpdates.set(ledIndex, '000000');
+                                }
+                            }
+                        }
+                    }
+                    // Si brique créée (nouveau niveau)
+                    else if (lastState !== undefined && lastState.status === 0 && brick.status === 1) {
+                        const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                        const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                        const color = brick.color;
+                        const rgb = hslToRgb(color);
+                        const hexColor = rgb[0].toString(16).padStart(2, '0') + 
+                                       rgb[1].toString(16).padStart(2, '0') + 
+                                       rgb[2].toString(16).padStart(2, '0');
+                        
+                        for (let dy = 0; dy < brickHeight; dy++) {
+                            for (let dx = 0; dx < brickWidth; dx++) {
+                                const x = Math.floor(brickX + dx);
+                                const y = Math.floor(brickY + dy);
+                                if (x >= 0 && x < canvas.width && y >= 0 && y < canvas.height) {
+                                    const ledIndex = getLEDIndex(x, y);
+                                    ledUpdates.set(ledIndex, hexColor);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Effacer l'ancienne position de la balle avec un effet de traînée
+            if (lastBallPos.x !== -1 && 
+                (lastBallPos.x !== currentBallX || lastBallPos.y !== currentBallY)) {
+                const oldLedIndex = getLEDIndex(lastBallPos.x, lastBallPos.y);
+                // Vérifier s'il y a une brique à cet endroit avant d'effacer
+                let hasBrick = false;
+                for (let c = 0; c < brickColumnCount && !hasBrick; c++) {
+                    for (let r = 0; r < brickRowCount && !hasBrick; r++) {
+                        if (bricks[c][r].status === 1) {
+                            const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                            const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                            if (lastBallPos.x >= brickX && lastBallPos.x < brickX + brickWidth &&
+                                lastBallPos.y >= brickY && lastBallPos.y < brickY + brickHeight) {
+                                hasBrick = true;
+                                // Redessiner la brique
+                                const color = bricks[c][r].color;
+                                const rgb = hslToRgb(color);
+                                const hexColor = rgb[0].toString(16).padStart(2, '0') + 
+                                               rgb[1].toString(16).padStart(2, '0') + 
+                                               rgb[2].toString(16).padStart(2, '0');
+                                ledUpdates.set(oldLedIndex, hexColor);
+                            }
+                        }
+                    }
+                }
+                if (!hasBrick) {
+                    // Effet de traînée : gris foncé au lieu de noir
+                    ledUpdates.set(oldLedIndex, '222222');
+                }
+            }
+            
+            // Position actuelle de la raquette
+            const currentPaddleX = Math.floor(paddleX);
+            
+            // Mettre à jour la raquette si elle a bougé
+            if (lastPaddlePos.x !== currentPaddleX) {
+                // Effacer l'ancienne position
+                if (lastPaddlePos.x !== -1) {
+                    for (let i = 0; i < lastPaddlePos.width; i++) {
+                        const x = lastPaddlePos.x + i;
+                        if (x >= 0 && x < canvas.width) {
+                            const ledIndex = getLEDIndex(x, paddleY);
+                            ledUpdates.set(ledIndex, '000000');
+                        }
+                    }
+                }
+                
+                // Dessiner la nouvelle position
+                for (let i = 0; i < paddleWidth; i++) {
+                    const x = currentPaddleX + i;
+                    if (x >= 0 && x < canvas.width) {
+                        const ledIndex = getLEDIndex(x, paddleY);
+                        ledUpdates.set(ledIndex, '00ff88');
+                    }
+                }
+                
+                lastPaddlePos = { x: currentPaddleX, width: paddleWidth };
+            }
+            
+            // Dessiner la nouvelle position de la balle (en dernier pour priorité)
+            if (currentBallX >= 0 && currentBallX < canvas.width && 
+                currentBallY >= 0 && currentBallY < canvas.height) {
+                const newLedIndex = getLEDIndex(currentBallX, currentBallY);
+                ledUpdates.set(newLedIndex, 'ffffff'); // La balle a la priorité
+                lastLastBallPos = { x: lastBallPos.x, y: lastBallPos.y };
+                lastBallPos = { x: currentBallX, y: currentBallY };
+            }
+            
+            // Sauvegarder l'état des briques
+            lastBricksState = bricks.map(col => col.map(b => ({ status: b.status, color: b.color })));
+            
+            // Convertir le Map en tableau pour l'API WLED
+            if (ledUpdates.size > 0) {
+                const updates = [];
+                ledUpdates.forEach((color, index) => {
+                    updates.push(index, color);
+                });
+                sendToWLED(updates);
+            }
+        }
+
+        function hslToRgb(hslString) {
+            const match = hslString.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+            if (!match) return [255, 255, 255];
+            
+            const h = parseInt(match[1]) / 360;
+            const s = parseInt(match[2]) / 100;
+            const l = parseInt(match[3]) / 100;
+
+            let r, g, b;
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1/3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1/3);
+            }
+            return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+        }
+
+        function drawBall() {
+            // Dessiner un pixel pour la balle
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.floor(ballX), Math.floor(ballY), 1, 1);
+        }
+
+        function drawPaddle() {
+            ctx.fillStyle = '#00ff88';
+            ctx.fillRect(Math.floor(paddleX), paddleY, paddleWidth, paddleHeight);
+        }
+
+        function drawBricks() {
+            for (let c = 0; c < brickColumnCount; c++) {
+                for (let r = 0; r < brickRowCount; r++) {
+                    if (bricks[c][r].status === 1) {
+                        const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+                        const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+                        bricks[c][r].x = brickX;
+                        bricks[c][r].y = brickY;
+                        ctx.fillStyle = bricks[c][r].color;
+                        ctx.fillRect(brickX, brickY, brickWidth, brickHeight);
+                    }
+                }
+            }
+        }
+
+        function collisionDetection() {
+            for (let c = 0; c < brickColumnCount; c++) {
+                for (let r = 0; r < brickRowCount; r++) {
+                    const b = bricks[c][r];
+                    if (b.status === 1) {
+                        if (ballX > b.x && ballX < b.x + brickWidth &&
+                            ballY > b.y && ballY < b.y + brickHeight) {
+                            ballDY = -ballDY;
+                            b.status = 0;
+                            score += 10;
+                            document.getElementById('score').textContent = score;
+
+                            // Check if all bricks are destroyed
+                            if (score === brickRowCount * brickColumnCount * 10 * level) {
+                                nextLevel();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function nextLevel() {
+            level++;
+            document.getElementById('level').textContent = level;
+            ballDX *= 1.1;
+            ballDY *= 1.1;
+            ballX = canvas.width / 2;
+            ballY = canvas.height - 30;
+            paddleX = (canvas.width - paddleWidth) / 2;
+            initBricks();
+            
+            // Réinitialiser le tracking et envoyer le nouvel état
+            lastBallPos = { x: -1, y: -1 };
+            lastLastBallPos = { x: -1, y: -1 };
+            lastPaddlePos = { x: -1, width: 0 };
+            lastBricksState = [];
+            
+            if (wledConnected) {
+                setTimeout(sendInitialState, 100);
+            }
+        }
+
+        function draw() {
+            if (!gameRunning || gamePaused) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBricks();
+            drawBall();
+            drawPaddle();
+            collisionDetection();
+
+            // Ball movement
+            ballX += ballDX;
+            ballY += ballDY;
+
+            // Limiter la vitesse maximale
+            const maxSpeed = 0.3;
+            if (Math.abs(ballDX) > maxSpeed) ballDX = maxSpeed * Math.sign(ballDX);
+            if (Math.abs(ballDY) > maxSpeed) ballDY = maxSpeed * Math.sign(ballDY);
+
+            // Ball collision with walls
+            if (ballX + ballDX > canvas.width - 1 || ballX + ballDX < 0) {
+                ballDX = -ballDX;
+            }
+            if (ballY + ballDY < 0) {
+                ballDY = -ballDY;
+            } else if (ballY + ballDY > canvas.height - 1) {
+                // Check paddle collision
+                if (ballX > paddleX && ballX < paddleX + paddleWidth) {
+                    ballDY = -ballDY;
+                    // Add some angle based on where the ball hits the paddle
+                    const hitPos = (ballX - paddleX) / paddleWidth;
+                    ballDX = (hitPos - 0.5) * 0.4; // Réduire l'effet de l'angle
+                } else {
+                    // Lost a life
+                    lives--;
+                    document.getElementById('lives').textContent = lives;
+                    if (lives === 0) {
+                        gameOver();
+                        return;
+                    } else {
+                        // Mettre le jeu en pause
+                        const wasPaused = gamePaused;
+                        gamePaused = true;
+                        
+                        // Réinitialiser la position
+                        ballX = canvas.width / 2;
+                        ballY = canvas.height - 3;
+                        ballDX = 0.12 * (Math.random() > 0.5 ? 1 : -1);
+                        ballDY = -0.12;
+                        paddleX = (canvas.width - paddleWidth) / 2;
+                        
+                        // Afficher un message
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                        ctx.fillRect(0, canvas.height / 2 - 20, canvas.width, 40);
+                        ctx.font = '16px Arial';
+                        ctx.fillStyle = '#ffffff';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Prêt ?', canvas.width / 2, canvas.height / 2 + 5);
+                        
+                        // Reprendre après 2 secondes
+                        setTimeout(() => {
+                            gamePaused = wasPaused;
+                            if (!gamePaused && gameRunning) {
+                                draw();
+                            }
+                        }, 2000);
+                    }
+                }
+            }
+
+            // Paddle movement
+            // Priorité au clavier, sinon souris
+            if (rightPressed && paddleX < canvas.width - paddleWidth) {
+                paddleX += paddleSpeed;
+            } else if (leftPressed && paddleX > 0) {
+                paddleX -= paddleSpeed;
+            } else if (mouseActive) {
+                // Mouse control seulement si la souris a bougé
+                const targetX = mouseX - paddleWidth / 2;
+                if (targetX >= 0 && targetX <= canvas.width - paddleWidth) {
+                    paddleX = targetX;
+                }
+            }
+
+            // Send to WLED avec throttle
+            if (wledConnected) {
+                const now = Date.now();
+                if (now - lastWLEDUpdate >= WLED_UPDATE_INTERVAL) {
+                    gameToWLED();
+                    lastWLEDUpdate = now;
+                }
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        function startGame() {
+            if (gameRunning) return;
+            gameRunning = true;
+            gamePaused = false;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            draw();
+        }
+
+        function togglePause() {
+            gamePaused = !gamePaused;
+            pauseBtn.textContent = gamePaused ? 'Reprendre' : 'Pause';
+            if (!gamePaused) {
+                draw();
+            }
+        }
+
+        function resetGame() {
+            gameRunning = false;
+            gamePaused = false;
+            score = 0;
+            lives = 3;
+            level = 1;
+            ballDX = 0.12;
+            ballDY = -0.12;
+            ballX = canvas.width / 2;
+            ballY = canvas.height - 3;
+            paddleX = (canvas.width - paddleWidth) / 2;
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('level').textContent = level;
+            
+            initBricks();
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBricks();
+            drawBall();
+            drawPaddle();
+            
+            // Réactiver le bouton démarrer
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            pauseBtn.textContent = 'Pause';
+            
+            // Réinitialiser le tracking pour WLED
+            lastBallPos = { x: -1, y: -1 };
+            lastLastBallPos = { x: -1, y: -1 };
+            lastPaddlePos = { x: -1, width: 0 };
+            lastBricksState = [];
+            
+            if (wledConnected) {
+                // sendInitialState() s'occupe de l'effacement et du dessin
+                sendInitialState();
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            ctx.font = '48px Arial';
+            ctx.fillStyle = '#ff0000';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2);
+            ctx.font = '24px Arial';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 + 40);
+            
+            // Réactiver le bouton démarrer pour rejouer
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            
+            if (wledConnected) {
+                // Effacer la matrice LED
+                const clearAll = new Array(matrixWidth * matrixHeight).fill('000000');
+                sendToWLED(clearAll);
+            }
+        }
+
+        // Initialize
+        loadSettings();
+        initBricks();
+        drawBricks();
+        drawBall();
+        drawPaddle();
+    </script>
+</body>
+</html>

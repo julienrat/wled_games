@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paramètres WLED</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+
+        .nav-links {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-links a {
+            padding: 10px 20px;
+            background: #4a5568;
+            color: #eee;
+            text-decoration: none;
+            border-radius: 5px;
+            border: 2px solid #00ff88;
+            transition: all 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: #00ff88;
+            color: #1a1a2e;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .settings-section {
+            background: #16213e;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            margin-bottom: 20px;
+        }
+
+        .settings-section h2 {
+            color: #00ff88;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f1e;
+            border: 1px solid #00ff88;
+            color: #eee;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            color: #eee;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .checkbox-label input {
+            margin-right: 10px;
+        }
+
+        small {
+            display: block;
+            margin-top: 5px;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #00ff88;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #00cc6e;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        button.secondary {
+            background: #4a5568;
+            color: #eee;
+        }
+
+        button.secondary:hover {
+            background: #5a6578;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .status.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+        }
+
+        .status.error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff6666;
+        }
+
+        .status.info {
+            background: rgba(0, 136, 255, 0.2);
+            border: 1px solid #0088ff;
+            color: #66ccff;
+        }
+
+        .info-box {
+            background: rgba(0, 136, 255, 0.1);
+            border: 1px solid #0088ff;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h3 {
+            margin-top: 0;
+            color: #66ccff;
+            font-size: 16px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            color: #aaa;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .button-group button {
+            flex: 1;
+        }
+
+        .preset-item {
+            background: #0f0f1e;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border: 1px solid #00ff88;
+        }
+
+        .preset-item strong {
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-links">
+        <a href="game.html">🎮 Jeu</a>
+        <a href="pixelart.html">🎨 Pixel Art</a>
+    </div>
+
+    <h1>⚙️ Paramètres</h1>
+    <p class="subtitle">Configuration globale pour toutes les applications WLED</p>
+    
+    <div class="container">
+        <!-- WLED Connection Settings -->
+        <div class="settings-section">
+            <h2>🌐 Connexion WLED</h2>
+            
+            <div class="control-group">
+                <label for="wledIP">Adresse IP WLED:</label>
+                <input type="text" id="wledIP" placeholder="wled.local ou 192.168.1.100">
+                <small>L'adresse IP ou hostname de votre contrôleur WLED sur le réseau local</small>
+            </div>
+
+            <div class="button-group">
+                <button id="autoDetectBtn">🔍 Détection automatique</button>
+                <button id="testConnectionBtn" class="secondary">Tester la connexion</button>
+                <button id="openWLEDBtn" class="secondary">Ouvrir WLED</button>
+            </div>
+
+            <div id="connectionStatus" style="display: none;"></div>
+        </div>
+
+        <!-- Matrix Configuration -->
+        <div class="settings-section">
+            <h2>🔲 Configuration Matrice LED</h2>
+            
+            <div class="control-group">
+                <label for="matrixWidth">Largeur (pixels):</label>
+                <input type="number" id="matrixWidth" value="16" min="1" max="64">
+            </div>
+
+            <div class="control-group">
+                <label for="matrixHeight">Hauteur (pixels):</label>
+                <input type="number" id="matrixHeight" value="16" min="1" max="64">
+            </div>
+
+            <div class="info-box">
+                <h3>📐 Disposition des LEDs</h3>
+                <p>Configuration de la façon dont les LEDs sont câblées dans votre matrice</p>
+            </div>
+
+            <div class="control-group">
+                <label for="ledStart">Position première LED:</label>
+                <select id="ledStart">
+                    <option value="top-left">Haut-Gauche (Top-Left)</option>
+                    <option value="top-right">Haut-Droite (Top-Right)</option>
+                    <option value="bottom-left">Bas-Gauche (Bottom-Left)</option>
+                    <option value="bottom-right">Bas-Droite (Bottom-Right)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="ledOrientation">Orientation du câblage:</label>
+                <select id="ledOrientation">
+                    <option value="horizontal">Horizontal (lignes)</option>
+                    <option value="vertical">Vertical (colonnes)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="ledSerpentine" checked>
+                    <span>Serpentine (zigzag)</span>
+                </label>
+                <small>Coché : aller-retour | Décoché : unidirectionnel</small>
+            </div>
+        </div>
+
+        <!-- Performance Settings -->
+        <div class="settings-section">
+            <h2>⚡ Performance</h2>
+            
+            <div class="control-group">
+                <label for="wledRefresh">Rafraîchissement WLED (ms):</label>
+                <input type="number" id="wledRefresh" value="50" min="16" max="500" step="10">
+                <small>Intervalle entre les mises à jour (16ms = 60fps, 50ms = 20fps). Plus bas = plus fluide mais plus de charge réseau</small>
+            </div>
+
+            <div class="control-group">
+                <label for="brightness">Luminosité par défaut:</label>
+                <input type="number" id="brightness" value="255" min="1" max="255">
+                <small>Luminosité globale de 1 (très faible) à 255 (maximum)</small>
+            </div>
+        </div>
+
+        <!-- Presets -->
+        <div class="settings-section">
+            <h2>💾 Préréglages</h2>
+            
+            <div class="info-box">
+                <h3>Configuration actuelle:</h3>
+                <div id="currentConfig"></div>
+            </div>
+
+            <div class="button-group">
+                <button id="saveBtn">💾 Sauvegarder</button>
+                <button id="loadBtn" class="secondary">📥 Charger</button>
+                <button id="resetBtn" class="secondary">🔄 Réinitialiser</button>
+            </div>
+
+            <div id="saveStatus" style="display: none;"></div>
+        </div>
+
+        <!-- Advanced Settings -->
+        <div class="settings-section">
+            <h2>🔧 Avancé</h2>
+            
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="autoConnect" checked>
+                    <span>Connexion automatique au chargement</span>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="debugMode">
+                    <span>Mode debug (console)</span>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label for="apiTimeout">Timeout API (ms):</label>
+                <input type="number" id="apiTimeout" value="5000" min="1000" max="30000" step="1000">
+                <small>Délai maximal d'attente pour les requêtes WLED</small>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="settings-section">
+            <h2>ℹ️ Informations</h2>
+            <div class="info-box">
+                <p><strong>Version:</strong> 1.0.0</p>
+                <p><strong>Applications:</strong> Casse-briques, Pixel Art</p>
+                <p><strong>Stockage:</strong> LocalStorage du navigateur</p>
+                <p><strong>WLED API:</strong> JSON API v2</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Settings object
+        const defaultSettings = {
+            wledIP: '',
+            matrixWidth: 16,
+            matrixHeight: 16,
+            ledStart: 'top-left',
+            ledOrientation: 'horizontal',
+            ledSerpentine: true,
+            wledRefresh: 50,
+            brightness: 255,
+            autoConnect: true,
+            debugMode: false,
+            apiTimeout: 5000
+        };
+
+        let settings = { ...defaultSettings };
+
+        // Auto-detect WLED on local network
+        async function autoDetectWLED() {
+            const statusDiv = document.getElementById('connectionStatus');
+            
+            // Try common WLED hostnames and mDNS
+            const commonHosts = [
+                'wled.local',
+                'wled-1.local',
+                'wled-2.local'
+            ];
+
+            showStatus('connectionStatus', '🔍 Recherche automatique de WLED...', 'info');
+
+            for (const host of commonHosts) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 2000);
+
+                    const response = await fetch(`http://${host}/json/info`, {
+                        signal: controller.signal
+                    });
+                    
+                    clearTimeout(timeoutId);
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        document.getElementById('wledIP').value = host;
+                        settings.wledIP = host;
+                        showStatus('connectionStatus', 
+                            `✓ WLED détecté : ${data.name || 'WLED'} sur ${host}`, 
+                            'success');
+                        return true;
+                    }
+                } catch (error) {
+                    // Continue to next host
+                }
+            }
+
+            // Try common IP ranges (192.168.1.x and 192.168.0.x)
+            const ipRanges = [
+                { base: '192.168.1.', start: 1, end: 50 },
+                { base: '192.168.0.', start: 1, end: 50 }
+            ];
+
+            for (const range of ipRanges) {
+                for (let i = range.start; i <= range.end; i++) {
+                    const ip = range.base + i;
+                    
+                    try {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 500);
+
+                        const response = await fetch(`http://${ip}/json/info`, {
+                            signal: controller.signal
+                        });
+                        
+                        clearTimeout(timeoutId);
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            document.getElementById('wledIP').value = ip;
+                            settings.wledIP = ip;
+                            showStatus('connectionStatus', 
+                                `✓ WLED détecté : ${data.name || 'WLED'} sur ${ip}`, 
+                                'success');
+                            return true;
+                        }
+                    } catch (error) {
+                        // Continue scanning
+                    }
+                }
+            }
+
+            showStatus('connectionStatus', '❌ Aucun WLED détecté. Entrez l\'adresse manuellement.', 'error');
+            return false;
+        }
+
+        // Load settings from localStorage
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('wledSettings');
+                if (saved) {
+                    settings = { ...defaultSettings, ...JSON.parse(saved) };
+                    applySettingsToForm();
+                    showStatus('saveStatus', 'Paramètres chargés', 'success');
+                    updateCurrentConfig();
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                showStatus('saveStatus', 'Erreur lors du chargement', 'error');
+            }
+        }
+
+        // Save settings to localStorage
+        function saveSettings() {
+            try {
+                getSettingsFromForm();
+                localStorage.setItem('wledSettings', JSON.stringify(settings));
+                showStatus('saveStatus', 'Paramètres sauvegardés avec succès !', 'success');
+                updateCurrentConfig();
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                showStatus('saveStatus', 'Erreur lors de la sauvegarde', 'error');
+            }
+        }
+
+        // Apply settings to form
+        function applySettingsToForm() {
+            document.getElementById('wledIP').value = settings.wledIP;
+            document.getElementById('matrixWidth').value = settings.matrixWidth;
+            document.getElementById('matrixHeight').value = settings.matrixHeight;
+            document.getElementById('ledStart').value = settings.ledStart;
+            document.getElementById('ledOrientation').value = settings.ledOrientation;
+            document.getElementById('ledSerpentine').checked = settings.ledSerpentine;
+            document.getElementById('wledRefresh').value = settings.wledRefresh;
+            document.getElementById('brightness').value = settings.brightness;
+            document.getElementById('autoConnect').checked = settings.autoConnect;
+            document.getElementById('debugMode').checked = settings.debugMode;
+            document.getElementById('apiTimeout').value = settings.apiTimeout;
+        }
+
+        // Get settings from form
+        function getSettingsFromForm() {
+            settings.wledIP = document.getElementById('wledIP').value;
+            settings.matrixWidth = parseInt(document.getElementById('matrixWidth').value);
+            settings.matrixHeight = parseInt(document.getElementById('matrixHeight').value);
+            settings.ledStart = document.getElementById('ledStart').value;
+            settings.ledOrientation = document.getElementById('ledOrientation').value;
+            settings.ledSerpentine = document.getElementById('ledSerpentine').checked;
+            settings.wledRefresh = parseInt(document.getElementById('wledRefresh').value);
+            settings.brightness = parseInt(document.getElementById('brightness').value);
+            settings.autoConnect = document.getElementById('autoConnect').checked;
+            settings.debugMode = document.getElementById('debugMode').checked;
+            settings.apiTimeout = parseInt(document.getElementById('apiTimeout').value);
+        }
+
+        // Show status message
+        function showStatus(elementId, message, type = 'info') {
+            const statusDiv = document.getElementById(elementId);
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Update current config display
+        function updateCurrentConfig() {
+            const configDiv = document.getElementById('currentConfig');
+            configDiv.innerHTML = `
+                <p><strong>IP WLED:</strong> ${settings.wledIP}</p>
+                <p><strong>Matrice:</strong> ${settings.matrixWidth} × ${settings.matrixHeight}</p>
+                <p><strong>Layout:</strong> ${settings.ledStart}, ${settings.ledOrientation}, ${settings.ledSerpentine ? 'serpentine' : 'unidirectionnel'}</p>
+                <p><strong>Rafraîchissement:</strong> ${settings.wledRefresh}ms (${Math.round(1000/settings.wledRefresh)}fps)</p>
+            `;
+        }
+
+        // Test WLED connection
+        async function testConnection() {
+            const ip = document.getElementById('wledIP').value;
+            
+            if (!ip) {
+                showStatus('connectionStatus', 'Veuillez entrer une adresse IP', 'error');
+                return;
+            }
+
+            showStatus('connectionStatus', 'Test de connexion...', 'info');
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), settings.apiTimeout);
+
+                const response = await fetch(`http://${ip}/json/info`, {
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('connectionStatus', 
+                        `✓ Connecté à ${data.name || 'WLED'} - ${data.leds.count} LEDs - v${data.ver}`, 
+                        'success');
+                } else {
+                    showStatus('connectionStatus', 'Erreur: réponse invalide du serveur', 'error');
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    showStatus('connectionStatus', 'Timeout: vérifiez l\'adresse IP et le réseau', 'error');
+                } else {
+                    showStatus('connectionStatus', 'Erreur de connexion: ' + error.message, 'error');
+                }
+            }
+        }
+
+        // Reset to defaults
+        function resetSettings() {
+            if (confirm('Réinitialiser tous les paramètres aux valeurs par défaut ?')) {
+                settings = { ...defaultSettings };
+                applySettingsToForm();
+                saveSettings();
+                showStatus('saveStatus', 'Paramètres réinitialisés', 'success');
+            }
+        }
+
+        // Open WLED interface
+        function openWLED() {
+            const ip = document.getElementById('wledIP').value;
+            if (ip) {
+                window.open(`http://${ip}`, '_blank');
+            } else {
+                showStatus('connectionStatus', 'Veuillez entrer une adresse IP', 'error');
+            }
+        }
+
+        // Event listeners
+        document.getElementById('saveBtn').addEventListener('click', saveSettings);
+        document.getElementById('loadBtn').addEventListener('click', loadSettings);
+        document.getElementById('resetBtn').addEventListener('click', resetSettings);
+        document.getElementById('autoDetectBtn').addEventListener('click', autoDetectWLED);
+        document.getElementById('testConnectionBtn').addEventListener('click', testConnection);
+        document.getElementById('openWLEDBtn').addEventListener('click', openWLED);
+
+        // Initialize
+        loadSettings();
+        updateCurrentConfig();
+        
+        // Auto-detect WLED if IP is empty
+        if (!settings.wledIP || settings.wledIP === '') {
+            setTimeout(() => {
+                autoDetectWLED();
+            }, 500);
+        }
+    </script>
+</body>
+</html>
